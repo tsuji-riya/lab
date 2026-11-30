@@ -14,6 +14,21 @@
     path: /usr/local/bin/k3s
   register: k3s_node_bin
 
+# #85 が server に置いた config.yaml (etcd / leader election の調整) は revert しても
+# ノードに残り、k3s が起動できないまま戻らない。ここで消して再起動する。
+# 全ノードで消えた後は changed にならず、何もしない
+- name: Remove the reverted K3s config
+  ansible.builtin.file:
+    path: /etc/rancher/k3s/config.yaml
+    state: absent
+  register: k3s_node_config_removed
+
+- name: Restart k3s without the reverted config
+  ansible.builtin.service:
+    name: "{{ k3s_node_service }}"
+    state: restarted
+  when: k3s_node_config_removed.changed and k3s_node_bin.stat.exists
+
 - name: Install k3s on a new node
   when: not k3s_node_bin.stat.exists
   block:
