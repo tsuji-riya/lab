@@ -25,7 +25,8 @@
 #   耐久性は変わらず、落ちても WAL から戻る。
 # - leader election: lease の更新 (既定 2s ごとの etcd 書き込み) を 10s ごとにする。
 #   代償は active が落ちた時の引き継ぎが最大 60s になること
-# shortcut: kube-controller-manager / kube-scheduler 以外の leader election (k3s 本体等) は既定のまま
+# shortcut: kube-controller-manager / kube-scheduler
+# 以外の leader election (k3s 本体等) は既定のまま
 - name: K3s server config (write reduction)
   ansible.builtin.copy:
     dest: /etc/rancher/k3s/config.yaml
