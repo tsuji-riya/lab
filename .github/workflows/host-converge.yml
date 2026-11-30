@@ -108,7 +108,18 @@ jobs:
           failed=""
           for h in $(pick servers); do
             echo "::group::${h}"
-            converge "$h" || { failed="${failed} ${h}"; diagnose "$h"; }
+            rc=0
+            converge "$h" || rc=$?
+            if [ "$rc" != 0 ]; then
+              failed="${failed} ${h}"; diagnose "$h"
+              # rc=2 は台上のタスク失敗 (設定変更で k3s が戻らない等)。続けて次の server を
+              # 触ると quorum を割るので止める。rc=4 (届かない) は従来どおり次へ進む
+              if [ "$rc" = 2 ]; then
+                echo "::endgroup::"
+                echo "::error::${h} のタスク失敗。quorum を守るため残りの server を止める"
+                break
+              fi
+            fi
             echo "::endgroup::"
           done
           logs=$(mktemp -d)
