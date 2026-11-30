@@ -14,20 +14,76 @@
     path: /usr/local/bin/k3s
   register: k3s_node_bin
 
-# #85 が server に置いた config.yaml (etcd / leader election の調整) は revert しても
-# ノードに残り、k3s が起動できないまま戻らない。ここで消して再起動する。
-# 全ノードで消えた後は changed にならず、何もしない
-- name: Remove the reverted K3s config
-  ansible.builtin.file:
+# k3s の config.yaml を k3s_node_config (defaults) で管理する。変更で k3s が戻らなければ
+# 元の内容へ巻き戻して再起動し、play は失敗させる (#85 の設定でクラスタ全体が落ちた再発防止)。
+# server は serial: 1 で回るので、巻き戻しが済むまで次の台へは進まず quorum を保つ。
+# 設定が空かつファイルも無い台は何もしない
+- name: Does a K3s config exist
+  ansible.builtin.stat:
     path: /etc/rancher/k3s/config.yaml
-    state: absent
-  register: k3s_node_config_removed
+  register: k3s_node_config_stat
 
-- name: Restart k3s without the reverted config
-  ansible.builtin.service:
-    name: "{{ k3s_node_service }}"
-    state: restarted
-  when: k3s_node_config_removed.changed and k3s_node_bin.stat.exists
+- name: Apply the K3s config, roll back if k3s does not come back
+  when: k3s_node_config | length > 0 or k3s_node_config_stat.stat.exists
+  block:
+    - name: K3s config directory
+      ansible.builtin.file:
+        path: /etc/rancher/k3s
+        state: directory
+        mode: "0755"
+    - name: K3s config
+      ansible.builtin.copy:
+        dest: /etc/rancher/k3s/config.yaml
+        content: "{{ k3s_node_config }}"
+        owner: root
+        group: root
+        mode: "0644"
+        backup: true
+      register: k3s_node_cfg
+    - name: Restart k3s and wait until it is ready
+      when: k3s_node_cfg.changed and k3s_node_bin.stat.exists
+      block:
+        - name: Restart k3s
+          ansible.builtin.service:
+            name: "{{ k3s_node_service }}"
+            state: restarted
+        - name: Wait until the API server is ready
+          ansible.builtin.command: k3s kubectl get --raw /readyz
+          register: k3s_node_ready
+          until: k3s_node_ready.rc == 0
+          retries: 30
+          delay: 5
+          changed_when: false
+  rescue:
+    # 元のファイルが無かった (新設) なら backup_file も無いので消す
+    - name: Restore the previous K3s config
+      ansible.builtin.copy:
+        src: "{{ k3s_node_cfg.backup_file }}"
+        dest: /etc/rancher/k3s/config.yaml
+        remote_src: true
+        mode: "0644"
+      when: k3s_node_cfg.backup_file is defined
+    - name: Remove the new K3s config
+      ansible.builtin.file:
+        path: /etc/rancher/k3s/config.yaml
+        state: absent
+      when: k3s_node_cfg.backup_file is not defined
+    - name: Restart k3s with the previous config
+      ansible.builtin.service:
+        name: "{{ k3s_node_service }}"
+        state: restarted
+      when: k3s_node_bin.stat.exists
+    - name: Wait until the API server is ready again
+      ansible.builtin.command: k3s kubectl get --raw /readyz
+      register: k3s_node_recovered
+      until: k3s_node_recovered.rc == 0
+      retries: 30
+      delay: 5
+      changed_when: false
+      when: k3s_node_bin.stat.exists
+    - name: Stop the rollout (config rolled back)
+      ansible.builtin.fail:
+        msg: K3s config を適用したら k3s が戻らなかったので巻き戻した。k3s_node_config を直す
 
 - name: Install k3s on a new node
   when: not k3s_node_bin.stat.exists

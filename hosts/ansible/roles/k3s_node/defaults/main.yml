@@ -1,0 +1,4 @@
+---
+# /etc/rancher/k3s/config.yaml の内容 (空なら管理しない)。server / agent で変えるなら
+# group_vars に置く。変更は server に 1台ずつ適用され、k3s が戻らなければ巻き戻る
+k3s_node_config: ""
