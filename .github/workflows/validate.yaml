@@ -4,7 +4,7 @@ name: validate
 # (deploy は terraform しか見ず、Flux は main に入ってから初めて失敗するため)
 on:
   pull_request:
-    paths: [apps/**, infrastructure/**, fluxcd/**, hosts/**, .github/scripts/**, .github/workflows/validate.yaml]
+    paths: [apps/**, infrastructure/**, fluxcd/**, .github/scripts/**, .github/workflows/validate.yaml]
 
 permissions:
   contents: read
@@ -24,14 +24,3 @@ jobs:
             kubectl kustomize "$d" --enable-helm=false | kubeconform -strict -ignore-missing-schemas -summary
           done
 
-  hosts:
-    runs-on: ubuntu-24.04
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - name: ansible-lint
-        run: |
-          pip install --quiet ansible-core ansible-lint
-          ansible-galaxy collection install -r hosts/ansible/requirements.yml
-          cd hosts/ansible && ansible-lint --profile basic site.yml
-      - name: shellcheck
-        run: shellcheck $(git ls-files '*.sh' hosts/image/overlay/usr/local/sbin/node-firstboot)

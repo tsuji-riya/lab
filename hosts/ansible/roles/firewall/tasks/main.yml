@@ -18,14 +18,15 @@
     dest: /etc/nftables.d/20-k3s.nft
     mode: "0644"
     content: |
+      {% set peers = '{ ' + node_ips.values() | join(', ') + ' }' %}
       table inet filter {
         chain input {
       {% if inventory_hostname in groups['servers'] %}
           ip saddr {{ lan_cidr }} tcp dport 6443 accept
-          ip saddr { {{ node_ips.values() | join(', ') }} } tcp dport 2379-2380 accept
+          ip saddr {{ peers }} tcp dport 2379-2380 accept
       {% endif %}
-          ip saddr { {{ node_ips.values() | join(', ') }} } tcp dport 10250 accept
-          ip saddr { {{ node_ips.values() | join(', ') }} } udp dport 8472 accept
+          ip saddr {{ peers }} tcp dport 10250 accept
+          ip saddr {{ peers }} udp dport 8472 accept
         }
       }
 - name: Nftables enabled at boot
