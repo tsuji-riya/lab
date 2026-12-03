@@ -43,3 +43,8 @@ spec:
             httpGet:
               path: /
               port: http
+          livenessProbe:
+            httpGet:
+              path: /
+              port: http
+            periodSeconds: 20

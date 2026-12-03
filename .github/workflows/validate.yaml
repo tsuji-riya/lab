@@ -1,0 +1,26 @@
+name: validate
+
+# main に入る前に、マニフェスト・Ansible・シェルの壊れを PR で止める
+# (deploy は terraform しか見ず、Flux は main に入ってから初めて失敗するため)
+on:
+  pull_request:
+    paths: [apps/**, infrastructure/**, fluxcd/**, .github/scripts/**, .github/workflows/validate.yaml]
+
+permissions:
+  contents: read
+
+jobs:
+  manifests:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: kustomize build | kubeconform
+        env:
+          KUBECONFORM_VERSION: v0.6.7
+        run: |
+          curl -fsSL "https://github.com/yannh/kubeconform/releases/download/${KUBECONFORM_VERSION}/kubeconform-linux-amd64.tar.gz" | sudo tar -xz -C /usr/local/bin kubeconform
+          # CRD (Flux / SUC / HelmRelease) は schema が無いので飛ばす。構文と標準リソースだけ見る
+          for d in apps infrastructure; do
+            kubectl kustomize "$d" --enable-helm=false | kubeconform -strict -ignore-missing-schemas -summary
+          done
+

@@ -37,15 +37,21 @@ jobs:
       run:
         working-directory: terraform
     steps:
-      - uses: actions/checkout@v7.0.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - uses: hashicorp/setup-terraform@v4
 
-      - name: Install cloudflared
+      # host-converge.yml と同じ版・sha256 に揃える (上げるときは両方)
+      - name: Install cloudflared (版と sha256 を固定)
         working-directory: .
+        env:
+          CF_VERSION: "2026.11.2"
+          CF_SHA256: 56f13335143ec0e22772963290683a84a04114a35ec64cbc794a4d39ff9bb8cf
         run: |
-          curl -fsSL -o cloudflared.deb https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-linux-amd64.deb
-          sudo dpkg -i cloudflared.deb
+          curl -fsSL "https://github.com/cloudflare/cloudflared/releases/download/${CF_VERSION}/cloudflared-linux-amd64" \
+            -o /tmp/cloudflared
+          echo "${CF_SHA256}  /tmp/cloudflared" | sha256sum -c
+          sudo install -m 755 /tmp/cloudflared /usr/local/bin/cloudflared
 
       - name: Open tunnel to k3s API
         env:

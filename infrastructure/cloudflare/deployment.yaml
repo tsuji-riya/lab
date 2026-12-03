@@ -22,6 +22,14 @@ spec:
     spec:
       # Kubernetes API を使わないので SA トークンを渡さない
       automountServiceAccountToken: false
+      # 2 台を別ノードに散らし、1 ノードが落ちても公開経路を残す
+      topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: kubernetes.io/hostname
+          whenUnsatisfiable: ScheduleAnyway
+          labelSelector:
+            matchLabels:
+              app: tunnel
       securityContext:
         # イメージの User は 65532 (non-root)
         runAsNonRoot: true
