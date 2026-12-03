@@ -1,0 +1,6 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "enabledManagers": ["flux"],
+  "flux": { "managerFilePatterns": ["/^apps/.+/helmrelease\\.yaml$/", "/^apps/.+/helmrepository\\.yaml$/"] },
+  "minimumReleaseAge": "3 days"
+}

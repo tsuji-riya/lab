@@ -5,3 +5,7 @@ k3s_node_service: >-
 k3s_node_log: "/var/log/{{ k3s_node_service }}.log"
 k3s_node_kind: >-
   {{ 'server' if inventory_hostname in groups['servers'] else 'agent' }}
+# server は API の /readyz、agent は API を持たないのでサービスの稼働で確かめる
+k3s_node_ready_cmd: >-
+  {{ 'k3s kubectl get --raw /readyz' if inventory_hostname in groups['servers']
+     else 'rc-service k3s-agent status' }}

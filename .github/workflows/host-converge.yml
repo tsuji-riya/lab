@@ -105,6 +105,8 @@ jobs:
             timeout 15 cloudflared access ssh --hostname "$ah" \
               < /dev/null 2>&1 | tail -n 5 || true
           }
+          # inventory が読めないと list が空になり、何も収束せず緑になる
+          [ -n "$(list all)" ] || { echo "::error::inventory から台を取れない"; exit 1; }
           failed=""
           for h in $(pick servers); do
             echo "::group::${h}"

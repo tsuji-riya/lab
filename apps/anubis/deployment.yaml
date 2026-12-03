@@ -57,6 +57,11 @@ spec:
             httpGet:
               path: /healthz
               port: 9090
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: 9090
+            periodSeconds: 20
           volumeMounts:
             - name: bot-policy
               mountPath: /data/cfg
@@ -84,6 +89,11 @@ spec:
             httpGet:
               path: /
               port: web
+          livenessProbe:
+            httpGet:
+              path: /
+              port: web
+            periodSeconds: 20
       volumes:
         - name: bot-policy
           configMap:

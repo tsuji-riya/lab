@@ -12,6 +12,7 @@
     src: "{{ playbook_dir }}/../image/overlay/etc/nftables.nft"
     dest: /etc/nftables.nft
     mode: "0644"
+# 6443 は kubectl 用に LAN 全体、etcd / kubelet / flannel はノード同士だけ
 - name: K3s ports fragment
   ansible.builtin.copy:
     dest: /etc/nftables.d/20-k3s.nft
@@ -20,10 +21,11 @@
       table inet filter {
         chain input {
       {% if inventory_hostname in groups['servers'] %}
-          ip saddr {{ lan_cidr }} tcp dport { 6443, 2379-2380 } accept
+          ip saddr {{ lan_cidr }} tcp dport 6443 accept
+          ip saddr { {{ node_ips.values() | join(', ') }} } tcp dport 2379-2380 accept
       {% endif %}
-          ip saddr {{ lan_cidr }} tcp dport 10250 accept
-          ip saddr {{ lan_cidr }} udp dport 8472 accept
+          ip saddr { {{ node_ips.values() | join(', ') }} } tcp dport 10250 accept
+          ip saddr { {{ node_ips.values() | join(', ') }} } udp dport 8472 accept
         }
       }
 - name: Nftables enabled at boot
