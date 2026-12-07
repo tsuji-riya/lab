@@ -100,8 +100,7 @@ spec:
           restartPolicy: Never
           securityContext:
             runAsNonRoot: true
-            # イメージの USER は名前 (kubectl) なので kubelet が非 root と確かめられず
-            # CreateContainerConfigError になる。数値で渡す (SUC 本体と同じ nobody)
+            # イメージの USER が root (0) なので、非 root で動かすよう数値で渡す (SUC 本体と同じ nobody)
             runAsUser: 65534
             runAsGroup: 65534
             seccompProfile:
@@ -113,7 +112,7 @@ spec:
               capabilities:
                 drop: [ALL]
             # SUC の drain に使っているものと同じイメージ(entrypoint が kubectl)
-            image: rancher/kubectl:v1.36.2@sha256:06c7a7a9772737494ae1e0c3af90f1b5385630c147e47c1c7cea92f4bed55fbe
+            image: registry.k8s.io/kubectl:v1.37.3@sha256:82f06779a0dcd86225ffdb96c005418b9716093a39907a5ecf686d7a22e6b788
             env:
             - name: JOB_NAME
               valueFrom:

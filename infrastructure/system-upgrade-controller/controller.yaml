@@ -200,9 +200,10 @@ data:
   SYSTEM_UPGRADE_JOB_ACTIVE_DEADLINE_SECONDS: "900"
   SYSTEM_UPGRADE_JOB_BACKOFF_LIMIT: "99"
   SYSTEM_UPGRADE_JOB_IMAGE_PULL_POLICY: Always
-  # drain 用 kubectl。Go の脆弱性が多かった v1.30.3 から更新 (サーバ 1.37 系との skew も解消)。
+  # drain 用 kubectl。rancher/kubectl は v1.36.2 (Go 1.26.4) で更新が止まり Go の脆弱性が残るため、
+  # 公式の registry.k8s.io/kubectl に替えてサーバ (1.37 系) と版を揃える。
   # ConfigMap の data 値は Dependabot が見ないので、alpine-os.yaml 側と手動で揃える
-  SYSTEM_UPGRADE_JOB_KUBECTL_IMAGE: rancher/kubectl:v1.36.2@sha256:06c7a7a9772737494ae1e0c3af90f1b5385630c147e47c1c7cea92f4bed55fbe
+  SYSTEM_UPGRADE_JOB_KUBECTL_IMAGE: registry.k8s.io/kubectl:v1.37.3@sha256:82f06779a0dcd86225ffdb96c005418b9716093a39907a5ecf686d7a22e6b788
   SYSTEM_UPGRADE_JOB_KUBECTL_IMAGE_WINDOWS: ""
   SYSTEM_UPGRADE_JOB_PRIVILEGED: "true"
   SYSTEM_UPGRADE_JOB_TTL_SECONDS_AFTER_FINISH: "900"
