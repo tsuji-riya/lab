@@ -34,7 +34,7 @@ updates:
       interval: daily
     cooldown:
       default-days: 3
-  # alpine (Alpine OS 週次更新 Plan) と rancher/kubectl (CronJob) 用。
+  # alpine (Alpine OS 週次更新 Plan) と registry.k8s.io/kubectl (CronJob) 用。
   # plan.yaml の rancher/k3s-upgrade はタグ無しで、バージョンは SUC の
   # channel から解決されるため Dependabot の対象外
   - package-ecosystem: docker
